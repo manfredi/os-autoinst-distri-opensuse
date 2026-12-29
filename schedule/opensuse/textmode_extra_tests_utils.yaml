@@ -61,6 +61,7 @@ schedule:
     - console/man_pages
     - console/orphaned_packages_check
     - '{{gc}}'
+    - console/oqa_agnostic/php_fpm_agnostic
     - console/zypper_info
     - console/snapper_zypp
     - console/zypper_extend

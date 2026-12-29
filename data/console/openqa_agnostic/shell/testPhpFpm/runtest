@@ -1,0 +1,49 @@
+#!/bin/bash
+# METADATA_START
+# ---
+# test: php-fpm
+# desc: >
+#   Functional and configuration-surface checks for the PHP FastCGI Process
+#   Manager. The packaged configuration is only read; every runtime check runs
+#   against a private FPM master with a dynamic and a static pool, exercised
+#   over a unix socket and TCP with raw FastCGI requests built in bash. Covers
+#   the worker SAPI and version, the status and ping pages, process manager
+#   limits, security.limit_extensions, request_terminate_timeout, the slowlog
+#   and the packaged php-fpm.service when systemd is PID 1.
+# steps:
+#   - run test_php_fpm.sh, which emits TAP through tap-producer.sh
+#   - translate its TAP into results.tap for the openQA TAP parser
+# requires: php-fpm and netcat (installed by the wrapper module)
+# author: Leo Manfredi <leo.manfredi@suse.com>
+# maintainer: Leo Manfredi <leo.manfredi@suse.com>
+# expected: all test points pass
+# platform: Tumbleweed, Leap and SLE that ship php8-fpm
+# tags: console php fpm fastcgi
+# origin: tap-producer.sh is vendored unmodified from
+#   https://github.com/manfredi/tap-producer-sh (commit 4ca6bdb, Artistic-2.0)
+# ---
+# METADATA_END
+
+set -u
+cd "$(dirname "$0")" || exit 1
+# shellcheck source=/dev/null
+source ../lib/helper.sh
+
+# shellcheck disable=SC2034  # read by handle_args from helper.sh
+TEST_FILES=(test_php_fpm.sh tap-producer.sh)
+handle_args "$0" "$@"
+
+if [ ! -r ./test_php_fpm.sh ] || [ ! -r ./tap-producer.sh ]; then
+    # The parser header comes first even here, so a missing file is a clean
+    # "not ok" instead of an unparsable stream.
+    printf 'testPhpFpm.tap ..\nnot ok 1 - the test files were downloaded\n1..1\n' | tee results.tap
+    exit 0
+fi
+
+# openQA's TAP parser needs a "<file>.<ext> .." header before the first test
+# point; the producer itself starts the stream with "TAP version 14".
+# bash, not ./: the runner downloads the file with curl, which does not keep
+# the executable bit. The test's own exit status is carried by the TAP stream,
+# and the runner contract wants exit 0 whenever results.tap exists.
+{ printf 'testPhpFpm.tap ..\n'; bash ./test_php_fpm.sh 2>&1; } | tee results.tap
+exit 0
